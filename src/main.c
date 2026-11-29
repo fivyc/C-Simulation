@@ -45,6 +45,19 @@ void Size_change(float x, int *state){
 
 
 
+int count_water(int world[WIDTH][HEIGHT]){
+    int count = 0;
+    for (int i = 0; i<WIDTH; i++){
+        for (int j = 0; j<HEIGHT; j++){
+            if (world[i][j] == WATER){
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
+
 void material_selection(int *selectedMaterial, int world[WIDTH][HEIGHT]){
    if (IsKeyPressed(KEY_ONE)){
     *selectedMaterial = SAND;
@@ -76,12 +89,14 @@ void drawPixels(int world[WIDTH][HEIGHT], Color sandColors[WIDTH][HEIGHT]){
 
 
 
-
 void set_elements(int world [WIDTH][HEIGHT], int paintSize, int selectedMaterial, int x, int y){
-    
- for (int i = (x + (-paintSize - 1)); i<=x + (paintSize + 1); i++){ 
-    for (int j = (y + (-paintSize - 1)); j<= y + (paintSize + 1); j++){
+ for (int i = (x + (-paintSize - 2)); i<=x + (paintSize + 2); i++){ 
+    for (int j = (y + (-paintSize - 2)); j<= y + (paintSize + 2); j++){
+        int temp = rand();
+        if (temp%2 == 0){
         world[i][j] = selectedMaterial;
+        }
+         
     }
  }
             
@@ -149,27 +164,54 @@ void sand_physics(int world[WIDTH][HEIGHT]){
    
 
 
-void water_physics(int world[WIDTH][HEIGHT]){
+void water_physics(int world[WIDTH][HEIGHT], bool frame){
+    if (frame){
+        
     for (int i = 0; i<WIDTH; i++){
         for (int j = HEIGHT - 1; j>0; j--){
-           if (world[i][j] == WATER && j< HEIGHT - 1 && i>0 && i<WIDTH - 1){
-            if (world[i][j+1] == EMPTY){
+           if (j< HEIGHT - 1 && i>0 && i<WIDTH - 1){
+            if (world[i][j+1] == EMPTY && world[i][j] == WATER){
                 world[i][j+1] = WATER;
                 world[i][j] = EMPTY;
             }else{
-                if (world[i-1][j+1] == EMPTY){
-                    world[i-1][j+1] = WATER;
-                    world[i][j] = EMPTY;
-                }else if (world[i+1][j+1] == EMPTY){
-                    world[i+1][j+1] = WATER;
-                    world[i][j] = EMPTY;
-                }
+            int a = rand();
+            if (a%2 == 0){
                 if (world[i+1][j] == EMPTY && world[i][j] == WATER){
-                    world[i+1][j] = WATER;
+                    int temp1 = i+1;
+                    while(temp1<WIDTH && world[temp1][j] == EMPTY && temp1 < i + 6){
+                       temp1++;
+                    }
                     world[i][j] = EMPTY;
+                    world[temp1 - 1][j] = WATER;
                 }else if (world[i-1][j] == EMPTY && world[i][j] == WATER){
-                    world[i-1][j] = WATER;
+                
+                    int temp2 = i - 1;
+                    while(temp2>=0 && world[temp2][j] == EMPTY && temp2 > i - 6){
+                        temp2--;
+                    }        
+                    world[temp2 + 1][j] = WATER;
                     world[i][j] = EMPTY;
+                              
+                
+                }
+              }else{
+                if (world[i-1][j] == EMPTY && world[i][j] == WATER){ 
+                    int temp2 = i - 1;
+                    while(temp2>=0 && world[temp2][j] == EMPTY && temp2 > i - 6){
+                        temp2--;
+                    }
+                    world[temp2 + 1][j] = WATER;
+                    world[i][j] = EMPTY;
+                    
+                }else if(world[i+1][j] == EMPTY && world[i][j] == WATER){
+                    int temp1 = i+1;
+                    while(temp1< WIDTH && world[temp1][j] == EMPTY && temp1 < i + 6){
+                       temp1++;
+                    }
+                    world[i][j] = EMPTY;
+                    world[temp1 - 1][j] = WATER;
+                    
+
                 }
             }
                 
@@ -177,12 +219,69 @@ void water_physics(int world[WIDTH][HEIGHT]){
            }
         }
     }
+  }
+   }else{
+    
+    for (int i = WIDTH; i>0; i--){
+        for (int j = HEIGHT - 1; j>0; j--){
+           if (j< HEIGHT - 1 && i>0 && i<WIDTH - 1){
+            if (world[i][j+1] == EMPTY && world[i][j] == WATER){
+                world[i][j+1] = WATER;
+                world[i][j] = EMPTY;
+            }else{
+            int a = rand();
+            if (a%2 == 0){
+                if (world[i+1][j] == EMPTY && world[i][j] == WATER){
+                    int temp1 = i+1;
+                    while(temp1<WIDTH && world[temp1][j] == EMPTY && temp1 < i + 6){
+                       temp1++;
+                    }
+                    world[i][j] = EMPTY;
+                    world[temp1 - 1][j] = WATER;
+                }else if (world[i-1][j] == EMPTY && world[i][j] == WATER){
+                
+                    int temp2 = i - 1;
+                    while(temp2>=0 && world[temp2][j] == EMPTY && temp2 > i - 6){
+                        temp2--;
+                    }        
+                    world[temp2 + 1][j] = WATER;
+                    world[i][j] = EMPTY;
+                              
+                
+                }
+              }else{
+                if (world[i-1][j] == EMPTY && world[i][j] == WATER){ 
+                    int temp2 = i - 1;
+                    while(temp2>=0 && world[temp2][j] == EMPTY && temp2 > i - 6){
+                        temp2--;
+                    }
+                    world[temp2 + 1][j] = WATER;
+                    world[i][j] = EMPTY;
+                    
+                }else if(world[i+1][j] == EMPTY && world[i][j] == WATER){
+                    int temp1 = i+1;
+                    while(temp1< WIDTH && world[temp1][j] == EMPTY && temp1 < i + 6){
+                       temp1++;
+                    }
+                    world[i][j] = EMPTY;
+                    world[temp1 - 1][j] = WATER;
+                    
+
+                }
+            }
+                
+            
+           }
+        }
+    }
+  }
+  }
 }
     
 
 
 
-void update_world(int world[WIDTH][HEIGHT], int selectedMaterial, Vector2 mousePos, int paintSize, bool mousedown){
+void update_world(int world[WIDTH][HEIGHT], int selectedMaterial, Vector2 mousePos, int paintSize, bool mousedown, bool frame){
     int x = mousePos.x/4;
     int y = mousePos.y/4;
 
@@ -190,17 +289,17 @@ void update_world(int world[WIDTH][HEIGHT], int selectedMaterial, Vector2 mouseP
     if (selectedMaterial == SAND){
         switch (paintSize){
             case 0:
-            if (x >0 && x< WIDTH && y > 0 && y <HEIGHT){
+            if (x >1 && x< WIDTH -1  && y > 1 && y <HEIGHT - 1){
               set_elements(world, paintSize, selectedMaterial, x, y);
             }
             break;
             case 1:
-            if (x>1 && x<WIDTH - 1 && y>1 && y<HEIGHT - 1){
+            if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
                 set_elements(world, paintSize, selectedMaterial, x, y);
             }
             break;
             case 2:
-            if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
+            if (x>3 && x<WIDTH - 3 && y>3 && y<HEIGHT - 3){
                 set_elements(world, paintSize, selectedMaterial, x, y);
             }
             default:
@@ -210,17 +309,17 @@ void update_world(int world[WIDTH][HEIGHT], int selectedMaterial, Vector2 mouseP
     } else if (selectedMaterial == WATER){
         switch(paintSize){
             case 0:
-            if (x >0 && x< WIDTH && y > 0 && y <HEIGHT){
+            if (x >0 && x< WIDTH -1 && y > 1 && y <HEIGHT- 1){
               set_elements(world, paintSize, selectedMaterial, x, y);
             }
             break;
             case 1:
-            if (x>1 && x<WIDTH - 1 && y>1 && y<HEIGHT - 1){
+            if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
                 set_elements(world, paintSize, selectedMaterial, x, y);
             }
             break;
             case 2:
-            if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
+            if (x>3 && x<WIDTH - 3 && y>3 && y<HEIGHT - 3){
                 set_elements(world, paintSize, selectedMaterial, x, y);
             }
             default:
@@ -229,7 +328,7 @@ void update_world(int world[WIDTH][HEIGHT], int selectedMaterial, Vector2 mouseP
     }
    }
    for (int i = 0;i<2; i++){
-   water_physics(world);
+   water_physics(world, frame);
    sand_physics(world);
    }
    
@@ -244,7 +343,7 @@ int main(){
 
     InitWindow(1280, 720, "Particle simulation");
     //init variables
-    
+    bool frame = true;
     srand(time(NULL));
     int paintSize = 0;
     int selectedMaterial = EMPTY;
@@ -269,25 +368,18 @@ int main(){
           }
         }
     }
+   // float velocity[WIDTH][HEIGHT] = {0};
     
     
     while(!WindowShouldClose()){
 //update variables
    
-   
+   frame = !frame;
    material_selection(&selectedMaterial, world);
-   /*if (count<45){
-   count++;
-   }else {
-    count = 60;
-   }
-   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && selectedMaterial == SAND){
-    count = 0;
-   } */
    Size_change(GetMouseWheelMove(), &paintSize);
    mousePos = GetMousePosition();
    mouseDown = IsMouseButtonDown(MOUSE_BUTTON_LEFT); 
-   update_world(world, selectedMaterial, mousePos, paintSize, mouseDown);
+   update_world(world, selectedMaterial, mousePos, paintSize, mouseDown, frame);
 
    
 //draw the screen
@@ -298,6 +390,7 @@ int main(){
     DrawCircleLinesV(mousePos, circleRadius(paintSize), WHITE);
     DrawFPS(1255, 2);
     DrawText(TextFormat("Selected material: %s", materialNames[selectedMaterial]), 2, 2, 20, WHITE);
+    DrawText(TextFormat("number of water: %d", count_water(world)), 1000, 35, 20, WHITE);
     EndDrawing();
     }
 
