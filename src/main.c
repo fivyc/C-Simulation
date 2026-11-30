@@ -51,18 +51,6 @@ void Size_change(float x, int *state){
 
 
 
-int count_water(){
-    int count = 0;
-    for (int i = 0; i<WIDTH; i++){
-        for (int j = 0; j<HEIGHT; j++){
-            if (world[i][j].material == WATER){
-                count++;
-            }
-        }
-    }
-    return count;
-}
-
 
 void material_selection(int *selectedMaterial){
    if (IsKeyPressed(KEY_ONE)){
@@ -71,7 +59,7 @@ void material_selection(int *selectedMaterial){
     *selectedMaterial = WATER;
    }else if (IsKeyPressed(KEY_R)){
       for (int i = 0; i<WIDTH; i++){
-        for (int j = 0; j<=HEIGHT; j++){
+        for (int j = 0; j<HEIGHT; j++){
             world[i][j].material = EMPTY;
         }
       }
@@ -79,7 +67,22 @@ void material_selection(int *selectedMaterial){
 }
 
 
-void drawPixels(){
+
+void update_image(Image *img){
+   for (int i = 0; i<WIDTH; i++){
+        for (int j = 0; j<HEIGHT; j++){
+            if (world[i][j].material == SAND){
+                ImageDrawPixel(img, i, j, world[i][j].colour);
+            }else if (world[i][j].material == WATER){
+                ImageDrawPixel(img, i, j, world[i][j].colour);
+            }else{
+                ImageDrawPixel(img, i, j, BLACK);
+            }
+        }
+    }
+}
+
+/*void drawPixels(){
     for (int i = 0; i<WIDTH; i++){
         for (int j = 0; j<HEIGHT; j++){
             if (world[i][j].material == SAND){
@@ -90,14 +93,22 @@ void drawPixels(){
         }
     }
 }
+    */
 
 
+bool is_inside_area(int x, int y, Vector2 mousePos, float rx, float ry){
+
+    float a = (float)x - mousePos.x/4;
+    float b = (float)y - mousePos.y/4;
+    return ((a*a)/(rx*rx) + (b*b)/(ry*ry))<=0.1f;
+  
+}
 
 
-
-void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandColors[3]){
- for (int i = (x + (-paintSize - 2)); i<=x + (paintSize + 2); i++){ 
-    for (int j = (y + (-paintSize - 2)); j<= y + (paintSize + 2); j++){
+void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandColors[3], Vector2 mousePos){
+ for (int i = 0; i<WIDTH; i++){ 
+    for (int j = 0; j<HEIGHT; j++){
+        if (is_inside_area(i, j, mousePos, circleRadius(paintSize) + 2, circleRadius(paintSize) - 3)){
         int temp = rand();
         if (temp%2 == 0){
           if (selectedMaterial == SAND){  
@@ -114,7 +125,9 @@ void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandC
             world[i][j].material = selectedMaterial;
             world[i][j].colour = waterColor;
           }
-        }
+        
+       }
+    }
          
     }
  }
@@ -123,7 +136,7 @@ void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandC
 
 
 void sand_physics(){
-    for (int i = 0; i<WIDTH; i++){
+    for (int i = 1; i<WIDTH - 1; i++){
     for (int j = HEIGHT - 2; j>0; j--){           //handling falling from bottom up 
         if (world[i][j].material == SAND ){
          
@@ -269,7 +282,7 @@ void water_physics(bool frame){
   }
    }else{
     
-    for (int i = WIDTH; i>0; i--){
+    for (int i = WIDTH - 1; i>0; i--){
         for (int j = HEIGHT - 1; j>0; j--){
            if (j< HEIGHT - 1 && i>0 && i<WIDTH - 1){
             if (world[i][j+1].material == EMPTY && world[i][j].material == WATER){
@@ -341,17 +354,17 @@ void update_world(int selectedMaterial, Vector2 mousePos, int paintSize, bool mo
         switch (paintSize){
             case 0:
             if (x >1 && x< WIDTH -1  && y > 1 && y <HEIGHT - 1){
-              set_elements(paintSize, selectedMaterial, x, y, sandColors);
+              set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
             }
             break;
             case 1:
             if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors);
+                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
             }
             break;
             case 2:
             if (x>3 && x<WIDTH - 3 && y>3 && y<HEIGHT - 3){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors);
+                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
             }
             default:
             break;
@@ -361,17 +374,17 @@ void update_world(int selectedMaterial, Vector2 mousePos, int paintSize, bool mo
         switch(paintSize){
             case 0:
             if (x >0 && x< WIDTH -1 && y > 1 && y <HEIGHT- 1){
-              set_elements(paintSize, selectedMaterial, x, y, sandColors);
+              set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
             }
             break;
             case 1:
             if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors);
+                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
             }
             break;
             case 2:
             if (x>3 && x<WIDTH - 3 && y>3 && y<HEIGHT - 3){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors);
+                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
             }
             default:
             break;
@@ -382,6 +395,7 @@ void update_world(int selectedMaterial, Vector2 mousePos, int paintSize, bool mo
    water_physics(frame);
    sand_physics();
    }
+   
    
 }
 
@@ -405,6 +419,8 @@ int main(){
     Color BROWN2 = {240, 216, 165, 255};
     Color BROWN3 = {225, 189, 131, 255};
     Color sandColors[3] = {BROWN3, BROWN2, BROWN1};
+    Image img = GenImageColor(WIDTH, HEIGHT, BLACK);
+    Texture2D tex = LoadTextureFromImage(img);
     
     while(!WindowShouldClose()){
 //update variables
@@ -415,20 +431,22 @@ int main(){
    mousePos = GetMousePosition();
    mouseDown = IsMouseButtonDown(MOUSE_BUTTON_LEFT); 
    update_world(selectedMaterial, mousePos, paintSize, mouseDown, frame, sandColors);
+   update_image(&img);
 
    
 //draw the screen
     BeginDrawing();
 
     ClearBackground(BLACK);
-    drawPixels();
-    DrawCircleLinesV(mousePos, circleRadius(paintSize), WHITE);
+    UpdateTexture(tex, img.data);
+    DrawTextureEx(tex, (Vector2){0, 0}, 0.0f, 4.0f, WHITE);
+    DrawEllipseLinesV(mousePos, circleRadius(paintSize) + 2,circleRadius(paintSize) - 3, WHITE);
     DrawFPS(1255, 2);
     DrawText(TextFormat("Selected material: %s", materialNames[selectedMaterial]), 2, 2, 20, WHITE);
-    DrawText(TextFormat("number of water: %d", count_water()), 1000, 35, 20, WHITE);
     EndDrawing();
     }
-
+    UnloadTexture(tex);
+    UnloadImage(img);
     CloseWindow();
     return 0;
 }
