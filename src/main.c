@@ -12,6 +12,9 @@ enum materials {
    WATER
 };
 
+
+const float  gravity = 0.2f;
+
 typedef struct
 {
     int material;
@@ -82,19 +85,6 @@ void update_image(Image *img){
     }
 }
 
-/*void drawPixels(){
-    for (int i = 0; i<WIDTH; i++){
-        for (int j = 0; j<HEIGHT; j++){
-            if (world[i][j].material == SAND){
-                DrawRectangle(i*4, j*4, 4, 4, world[i][j].colour);
-            }else if(world[i][j].material == WATER){
-                DrawRectangle(i*4, j*4, 4, 4, world[i][j].colour);
-            }
-        }
-    }
-}
-    */
-
 
 bool is_inside_area(int x, int y, Vector2 mousePos, float rx, float ry){
 
@@ -114,6 +104,11 @@ void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandC
           if (selectedMaterial == SAND){  
            world[i][j].material = selectedMaterial;
            int a = rand();
+           if (a%2 == 0){
+            world[i][j].velocity = 1.0f;
+           }else{
+            world[i][j].velocity = 2.0f;
+           }
            if (a%3){
                 world[i][j].colour = sandColors[0];
                 }else if (a%10){
@@ -137,78 +132,166 @@ void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandC
 
 void sand_physics(){
     for (int i = 1; i<WIDTH - 1; i++){
-    for (int j = HEIGHT - 2; j>0; j--){           //handling falling from bottom up 
+    for (int j = HEIGHT - 1; j>0; j--){           //handling falling from bottom up 
         if (world[i][j].material == SAND ){
-         
-           if ( world[i][j+1].material == EMPTY || world[i][j+1].material == WATER){
-            if (world[i][j+1].material == WATER){
-                Color temp;
-                world[i][j].material = WATER;
-                world[i][j+1].material = SAND;
-                temp = world[i][j+1].colour;
-                world[i][j+1].colour = world[i][j].colour;
-                world[i][j].colour = temp;
-            }else{
-            world[i][j].material = EMPTY;
-            world[i][j+1].material = SAND;
-            world[i][j+1].colour = world[i][j].colour;
+         int nextpos = (int)world[i][j].velocity + j;
+         int a = j + 1;
+        if ( world[i][j+1].material == EMPTY || world[i][j+1].material == WATER){
+         while(a<HEIGHT && a< nextpos && (world[i][a].material == EMPTY || world[i][a].material == WATER)){
+                    a++;
+            }
+            if (a!= nextpos){
+                a--;
+            }else if (a == nextpos && world[i][a].material == SAND){
+                a--;
+            }
+            if (world[i][a].material == WATER){
+                cell temp;
+                temp = world[i][a];
+                world[i][a] = world[i][j];
+                world[i][j] = temp;
+                world[i][j].velocity = 0.0f;
+                world[i][a].velocity += gravity;
+            }else if (world[i][a].material == EMPTY){
+            cell temp;
+            temp = world[i][a];
+            world[i][a] = world[i][j];
+            world[i][a].velocity += gravity;
+            world[i][j] = temp;
+            world[i][j].velocity = 0.0f;
             }
            }else{
             int num = rand();
             if (num%2 == 0){
                 if (world[i-1][j+1].material == EMPTY || world[i-1][j+1].material == WATER){
-                    if (world[i-1][j+1].material == WATER){
-                    Color temp;
-                    world[i][j].material = WATER;
-                    temp = world[i-1][j+1].colour;
-                    world[i-1][j+1].colour = world[i][j].colour;
-                    world[i][j].colour = temp;
-                    world[i-1][j+1].material = SAND;
-                    }else{
-                      world[i-1][j+1].material = SAND;
-                      world[i-1][j+1].colour = world[i][j].colour;
-                      world[i][j].material = EMPTY;
+                    int b = j + 1;
+                    int a = i - 1;
+                    int nextposA = i - (int)world[i][j].velocity;
+                    int nextposB = (int)world[i][j].velocity + j;
+                    while(a<WIDTH && b<HEIGHT && b<nextposB && a > nextposA && (world[a][b].material == EMPTY || world[a][b].material == WATER)){
+                        a--;
+                        b++;
+                    }
+                    if (a!= nextposA && b!=nextposB){
+                    a++;
+                    b--;
+                    }
+                    if (world[a][b].material == WATER){
+                    cell temp;
+                    temp = world[a][b];
+                    world[a][b] = world[i][j];
+                    world[i][j] = temp;
+                    if(world[a][b].velocity > 1.0f){
+                    world[a][b].velocity -= 0.2f;
+                    }
+                    world[i][j].velocity = 0.0f;
+                    }else if (world[a][b].material == EMPTY){
+                      cell temp;
+                      temp = world[a][b];
+                      world[a][b] = world[i][j];
+                      world[i][j] = temp;
+                      if(world[a][b].velocity > 1.0f){
+                      world[a][b].velocity -=0.2f;
+                      }
+                      world[i][j].velocity = 0.0f;
                     }
                 }else if (world[i+1][j+1].material == EMPTY || world[i+1][j+1].material == WATER){
-                    if (world[i+1][j+1].material == WATER){
-                        Color temp;
-                        temp = world[i+1][j+1].colour;
-                        world[i+1][j+1].colour = world[i][j].colour;
-                        world[i][j].colour = temp;
-                        world[i+1][j+1].material = SAND;
-                        world[i][j].material = WATER;
-                    }else{
-                    world[i+1][j+1].material = SAND;
-                    world[i+1][j+1].colour = world[i][j].colour;
-                    world[i][j].material = EMPTY;
+                    int a = i + 1;
+                    int b = j + 1;
+                    int nextposA = (int)world[i][j].velocity + i;
+                    int nextposB = (int)world[i][j].velocity + j;
+                    while(a<WIDTH && b<HEIGHT && a<nextposA && b<nextposB && (world[a][b].material == EMPTY|| world[a][b].material == WATER)){
+                        a++;
+                        b++;
+                    }
+                    if (a!= nextposA && b!= nextposB){
+                    a--;
+                    b--;
+                    }
+                    if (world[a][b].material == WATER){
+                        cell temp;
+                        temp = world[a][b];
+                        world[a][b] = world[i][j];
+                        world[i][j] = temp;
+                        if(world[a][b].velocity > 1.0f){
+                        world[a][b].velocity -=0.2f;
+                        }
+                        world[i][j].velocity = 0.0f;
+                    }else if (world[a][b].material == EMPTY){
+                    cell temp;
+                    temp = world[a][b];
+                    world[a][b] = world[i][j];
+                    world[i][j] = temp;
+                    if(world[a][b].velocity > 1.0f){
+                    world[a][b].velocity -=0.2f;
+                    }
+                    world[i][j].velocity = 0.0f;
                     }
                 }
             }else{
                 if (world[i+1][j+1].material == EMPTY || world[i+1][j+1].material == WATER){
-                    if (world[i+1][j+1].material == WATER){
-                        Color temp;
-                        temp = world[i+1][j+1].colour;
-                        world[i+1][j+1].colour = world[i][j].colour;
-                        world[i][j].colour = temp;
-                        world[i+1][j+1].material = SAND;
-                        world[i][j].material = WATER;
-                    }else{
-                    world[i+1][j+1].material = SAND;
-                    world[i+1][j+1].colour = world[i][j].colour;
-                    world[i][j].material = EMPTY;  
+                    int a = i + 1;
+                    int b = j + 1;
+                    int nextposA = (int)world[i][j].velocity + i;
+                    int nextposB = (int)world[i][j].velocity + j;
+                    while(a<WIDTH && b<HEIGHT && a<nextposA && b<nextposB && (world[a][b].material == EMPTY|| world[a][b].material == WATER)){
+                        a++;
+                        b++;
+                    }
+                    if (a!= nextposA && b!=nextposB){
+                    a--;
+                    b--;
+                    }
+                    if (world[a][b].material == WATER){
+                        cell temp;
+                        temp = world[a][b];
+                        world[a][b] = world[i][j];
+                        world[i][j] = temp;
+                        if(world[a][b].velocity > 1.0f){
+                        world[a][b].velocity -=0.2f;
+                        }
+                        world[i][j].velocity = 0.0f;
+                    }else if (world[a][b].material == EMPTY){
+                    cell temp;
+                    temp = world[a][b];
+                    world[a][b] = world[i][j];
+                    world[i][j] = temp;
+                    if(world[a][b].velocity > 1.0f){
+                    world[a][b].velocity -=0.2f;
+                    }
+                    world[i][j].velocity = 0.0f;
                     }
                 }else if (world[i-1][j+1].material == EMPTY || world[i-1][j+1].material == WATER){
-                    if (world[i-1][j+1].material == WATER){
-                        Color temp;
-                        temp = world[i-1][j+1].colour;
-                        world[i-1][j+1].colour = world[i][j].colour;
-                        world[i][j].colour = temp;
-                        world[i-1][j+1].material = SAND;
-                        world[i][j].material = WATER;
-                    }else{
-                        world[i-1][j+1].material = SAND;
-                        world[i-1][j+1].colour = world[i][j].colour;
-                        world[i][j].material = EMPTY;
+                    int b = j + 1;
+                    int a = i - 1;
+                    int nextposA = i - (int)world[i][j].velocity;
+                    int nextposB = (int)world[i][j].velocity + j;
+                    while(a<WIDTH && b<HEIGHT && b<nextposB && a > nextposA && (world[a][b].material == EMPTY || world[a][b].material == WATER)){
+                        a--;
+                        b++;
+                    }
+                    if (a!= nextposA && b!= nextposB){
+                    a++;
+                    b--;
+                    }
+                    if (world[a][b].material == WATER){
+                    cell temp;
+                    temp = world[a][b];
+                    world[a][b] = world[i][j];
+                    world[i][j] = temp;
+                    if(world[a][b].velocity > 1.0f){
+                    world[a][b].velocity -= 0.2f;
+                    }
+                    world[i][j].velocity = 0.0f;
+                    }else if (world[a][b].material == EMPTY){
+                      cell temp;
+                      temp = world[a][b];
+                      world[a][b] = world[i][j];
+                      world[i][j] = temp;
+                      if(world[a][b].velocity > 1.0f){
+                      world[a][b].velocity -=0.2f;
+                      }
+                      world[i][j].velocity = 0.0f;
                     }
                 }
             }
@@ -391,10 +474,10 @@ void update_world(int selectedMaterial, Vector2 mousePos, int paintSize, bool mo
         }
     }
    }
-   for (int i = 0;i<2; i++){
+   
    water_physics(frame);
    sand_physics();
-   }
+   
    
    
 }
