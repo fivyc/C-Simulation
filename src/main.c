@@ -10,7 +10,8 @@ enum materials {
    EMPTY,
    SAND,
    WATER,
-   WOOD
+   WOOD,
+   ACID
 };
 
 
@@ -21,19 +22,28 @@ typedef struct
     int material;
     Color colour;
     float velocity;
+    int acidRes;
 }cell;
+
+cell nothing;
 
 cell world[WIDTH][HEIGHT];
 
+Color acid = {137,255,0, 255};
 Color wood = {169, 116, 63, 255};
 Color waterColor = {41, 152, 209, 255};    
 
-const char *materialNames[4] = {
+const char *materialNames[5] = {
     "ERASER",
     "SAND",
     "WATER",
-    "WOOD"
+    "WOOD",
+    "ACID"
 };
+
+    bool Acid = false;
+    bool Water = false;
+    bool Sand = false;
 
 float circleRadius(int state){
     if (state == 0){
@@ -64,7 +74,9 @@ void material_selection(int *selectedMaterial){
     *selectedMaterial = WATER;
    }else if (IsKeyPressed(KEY_THREE)){
     *selectedMaterial = WOOD;
-   }else if(IsKeyPressed(KEY_E)){
+   }else if (IsKeyPressed(KEY_FOUR)){
+    *selectedMaterial = ACID;
+   }else if (IsKeyPressed(KEY_E)){
     *selectedMaterial = EMPTY;
    }else if (IsKeyPressed(KEY_R)){
       for (int i = 0; i<WIDTH; i++){
@@ -80,11 +92,7 @@ void material_selection(int *selectedMaterial){
 void update_image(Image *img){
    for (int i = 0; i<WIDTH; i++){
         for (int j = 0; j<HEIGHT; j++){
-            if (world[i][j].material == SAND){
-                ImageDrawPixel(img, i, j, world[i][j].colour);
-            }else if (world[i][j].material == WATER){
-                ImageDrawPixel(img, i, j, world[i][j].colour);
-            }else if (world[i][j].material == WOOD){
+            if (world[i][j].material!=EMPTY){
                 ImageDrawPixel(img, i, j, world[i][j].colour);
             }else{
                 ImageDrawPixel(img, i, j, BLACK);
@@ -117,6 +125,7 @@ void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandC
            }else{
             world[i][j].velocity = 2.0f;
            }
+           world[i][j].acidRes = 10;
            if (a%3){
                 world[i][j].colour = sandColors[0];
                 }else if (a%10){
@@ -133,12 +142,22 @@ void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandC
             }
             world[i][j].material = selectedMaterial;
             world[i][j].colour = waterColor;
+          }else if(selectedMaterial == ACID){
+            int a = rand();
+            if (a%2 == 0){
+                world[i][j].velocity = 1.0f;
+            }else{
+                world[i][j].velocity = 2.0f;
+            }
+            world[i][j].material = selectedMaterial;
+            world[i][j].colour = acid;
           }
         
        }
        if (selectedMaterial == WOOD){
         world[i][j].material = WOOD;
         world[i][j].colour = wood;
+        world[i][j].acidRes = 20;
        }else if (selectedMaterial == EMPTY){
         world[i][j].material = EMPTY;
         world[i][j].colour = BLACK;
@@ -151,6 +170,39 @@ void set_elements(int paintSize, int selectedMaterial, int x, int y, Color sandC
             
 }
 
+
+
+
+
+void Corrosion(){
+    for (int i = 1; i<WIDTH - 1; i++){
+        for (int j = 0; j<HEIGHT - 1; j++){
+            if (world[i][j].material == ACID){
+               if (world[i][j+1].material == WOOD || world[i][j+1].material == SAND){
+                world[i][j+1].acidRes -= 1;
+                 if (world[i][j+1].acidRes < 0){
+                    world[i][j+1] = nothing;
+                    world[i][j].velocity = 2.0f;
+                 }
+               }
+               if (world[i-1][j].material == WOOD || world[i-1][j].material == SAND ){
+                world[i-1][j].acidRes -= 1;
+                if (world[i-1][j].acidRes <0){
+                    world[i-1][j] = nothing;
+                    world[i][j].velocity = 2.0f;
+                }
+               }
+               if (world[i+1][j].material == WOOD || world[i+1][j].material == SAND){
+                world[i+1][j].acidRes -= 1;
+                if (world[i+1][j].acidRes<0){
+                    world[i+1][j] = nothing;
+                    world[i][j].velocity = 2.0f;
+                }
+               }
+            }
+        }
+    }
+}
 
 void sand_physics(){
     for (int i = 1; i<WIDTH - 1; i++){
@@ -301,8 +353,8 @@ void sand_physics(){
    }
 }
 
-void liquid_diagonal_first_left(int i, int j){
-if (world[i][j].material == WATER && world[i-1][j+1].material == EMPTY){
+void liquid_diagonal_first_left(int i, int j, int type){
+if (world[i][j].material == type && world[i-1][j+1].material == EMPTY){
    int a = i - 1;
    int b = j + 1;
    int nextposA = i - (int)world[i][j].velocity;
@@ -316,10 +368,10 @@ if (world[i][j].material == WATER && world[i-1][j+1].material == EMPTY){
       world[a][b] = world[i][j];
       world[i][j] = temp;
       if (world[a][b].velocity <10.0f){
-        world[a][b].velocity += gravity + 0.1f;
+        world[a][b].velocity += gravity + 0.2f;
       }
    }
- }else if (world[i][j].material == WATER && world[i+1][j+1].material == EMPTY){
+ }else if (world[i][j].material == type && world[i+1][j+1].material == EMPTY){
     int a = i + 1;
     int b = j + 1;
     int nextposA = (int)world[i][j].velocity + i;
@@ -333,14 +385,14 @@ if (world[i][j].material == WATER && world[i-1][j+1].material == EMPTY){
        world[a][b] = world[i][j];
        world[i][j] = temp;
        if (world[a][b].velocity <10.0f){
-        world[a][b].velocity +=gravity + 0.1f;
+        world[a][b].velocity +=gravity + 0.2f;
        }
     }
  }
 }
 
-void liquid_diagonal_first_right(int i, int j){
-if (world[i][j].material == WATER && world[i+1][j+1].material == EMPTY){
+void liquid_diagonal_first_right(int i, int j, int type){
+if (world[i][j].material == type  && world[i+1][j+1].material == EMPTY){
     int a = i + 1;
     int b = j + 1;
     int nextposA = (int)world[i][j].velocity + i;
@@ -354,10 +406,10 @@ if (world[i][j].material == WATER && world[i+1][j+1].material == EMPTY){
        world[a][b] = world[i][j];
        world[i][j] = temp;
        if (world[a][b].velocity <10.0f){
-        world[a][b].velocity +=gravity + 0.1f;
+        world[a][b].velocity +=gravity + 0.2f;
        }
     }
- }else if (world[i][j].material == WATER && world[i-1][j+1].material == EMPTY){
+ }else if (world[i][j].material == type && world[i-1][j+1].material == EMPTY){
     int a = i - 1;
    int b = j + 1;
    int nextposA = i - (int)world[i][j].velocity;
@@ -371,18 +423,18 @@ if (world[i][j].material == WATER && world[i+1][j+1].material == EMPTY){
       world[a][b] = world[i][j];
       world[i][j] = temp;
       if (world[a][b].velocity <10.0f){
-        world[a][b].velocity += gravity + 0.1f;
+        world[a][b].velocity += gravity + 0.2f;
       }
    }
  }  
 }
 
 
-void liquid_left(){
+void liquid_left(int type){
  for (int i = WIDTH - 1; i>0; i--){
         for (int j = HEIGHT - 1; j>=0; j--){
            if (j< HEIGHT - 1 && i>0 && i<WIDTH - 1){
-             if (world[i][j+1].material == EMPTY && world[i][j].material == WATER){
+             if (world[i][j+1].material == EMPTY && world[i][j].material == type){
                 int nextpos = (int)world[i][j].velocity + j; 
                 int x = j + 1;
                 while(x<nextpos && x+1<HEIGHT && world[i][x+1].material == EMPTY){
@@ -397,18 +449,18 @@ void liquid_left(){
                 }
             }
                 
-            }else if (world[i][j].material == WATER && (world[i-1][j+1].material == EMPTY || world[i+1][j+1].material == EMPTY)){
+            }else if (world[i][j].material == type && (world[i-1][j+1].material == EMPTY || world[i+1][j+1].material == EMPTY)){
             int a = rand();
             if (a%2 == 0){
-                liquid_diagonal_first_left(i, j);
+                liquid_diagonal_first_left(i, j, type);
             }else{
-                liquid_diagonal_first_right(i, j);
+                liquid_diagonal_first_right(i, j, type);
             }
             }else{
-            if (world[i][j].material == WATER){
+            if (world[i][j].material == type){
             int a = rand();
             if (a%2 == 0){
-                if (world[i+1][j].material == EMPTY && world[i][j].material == WATER){
+                if (world[i+1][j].material == EMPTY && world[i][j].material == type){
                     int temp1 = i+1;
                     int nextpos = (int)world[i][j].velocity + i;
                     while(temp1+1<WIDTH && world[temp1+1][j].material == EMPTY && temp1 < nextpos){
@@ -422,7 +474,7 @@ void liquid_left(){
                     world[temp1][j].velocity -= 0.05f;
                     }
                 }
-                }else if (world[i-1][j].material == EMPTY && world[i][j].material == WATER){
+                }else if (world[i-1][j].material == EMPTY && world[i][j].material == type){
                     int nextpos = i - (int)world[i][j].velocity;
                     int temp2 = i - 1;
                     while(temp2-1>0 && world[temp2-1][j].material == EMPTY && temp2 > nextpos){
@@ -438,7 +490,7 @@ void liquid_left(){
                 }
                 }
               }else{
-                if (world[i-1][j].material == EMPTY && world[i][j].material == WATER){
+                if (world[i-1][j].material == EMPTY && world[i][j].material == type){
                     int nextpos = i - (int)world[i][j].velocity;
                     int temp2 = i - 1;
                     while(temp2-1>0 && world[temp2-1][j].material == EMPTY && temp2 > nextpos){
@@ -453,7 +505,7 @@ void liquid_left(){
                     }
                 }
 
-                }else if(world[i+1][j].material == EMPTY && world[i][j].material == WATER){
+                }else if(world[i+1][j].material == EMPTY && world[i][j].material == type){
                     int temp1 = i+1;
                     int nextpos = (int)world[i][j].velocity + i;
                     while(temp1+1<WIDTH && world[temp1+1][j].material == EMPTY && temp1 < nextpos){
@@ -482,11 +534,11 @@ void liquid_left(){
 
 
 
-void liquid_right(){
+void liquid_right(int type){
     for (int i = 0; i<WIDTH; i++){
         for (int j = HEIGHT - 1; j>=0; j--){
            if (j< HEIGHT - 1 && i>0 && i<WIDTH - 1){
-            if (world[i][j+1].material == EMPTY && world[i][j].material == WATER){
+            if (world[i][j+1].material == EMPTY && world[i][j].material == type){
                 int nextpos = (int)world[i][j].velocity + j; 
                 int x = j + 1;
                 while(x<nextpos && x+1<HEIGHT && world[i][x+1].material == EMPTY){
@@ -502,10 +554,10 @@ void liquid_right(){
                }
                 
             }else{
-            if (world[i][j].material == WATER){       //janky optimization to not do rdn even if the cell is empty
+            if (world[i][j].material == type){       //janky optimization to not do rdn even if the cell is empty
             int a = rand();
             if (a%2 == 0){
-                if (world[i+1][j].material == EMPTY && world[i][j].material == WATER){
+                if (world[i+1][j].material == EMPTY && world[i][j].material == type){
                     int temp1 = i+1;
                     int nextpos = (int)world[i][j].velocity + i;
                     
@@ -520,7 +572,7 @@ void liquid_right(){
                     world[temp1][j].velocity -= 0.05f;
                     }
                   }
-                }else if (world[i-1][j].material == EMPTY && world[i][j].material == WATER){
+                }else if (world[i-1][j].material == EMPTY && world[i][j].material == type){
                     int nextpos = i - (int)world[i][j].velocity;
                     int temp2 = i - 1;
                     while(temp2-1>0 && world[temp2-1][j].material == EMPTY && temp2 > nextpos){
@@ -536,7 +588,7 @@ void liquid_right(){
                    }
                 }
               }else{
-                if (world[i-1][j].material == EMPTY && world[i][j].material == WATER){
+                if (world[i-1][j].material == EMPTY && world[i][j].material == type){
                     int nextpos = i - (int)world[i][j].velocity;
                     int temp2 = i - 1;
                     while(temp2-1>0 && world[temp2-1][j].material == EMPTY && temp2 > nextpos){
@@ -551,7 +603,7 @@ void liquid_right(){
                     }
                 }
 
-                }else if(world[i+1][j].material == EMPTY && world[i][j].material == WATER){
+                }else if(world[i+1][j].material == EMPTY && world[i][j].material == type){
                     int temp1 = i+1;
                     int nextpos = (int)world[i][j].velocity + i;
                     while(temp1+1<WIDTH && world[temp1+1][j].material == EMPTY && temp1 < nextpos){
@@ -577,11 +629,11 @@ void liquid_right(){
   }
 }
 
-void water_physics(bool frame){
+void liquid_physics(bool frame, int type){
     if (frame){
-   liquid_right();
+   liquid_right(type);
    }else{
-    liquid_left();
+    liquid_left(type);
   }
 }
     
@@ -592,92 +644,60 @@ void update_world(int selectedMaterial, Vector2 mousePos, int paintSize, bool mo
     int x = mousePos.x/4;
     int y = mousePos.y/4;
 
-  if (mousedown && frame){
-    if (selectedMaterial == SAND){
+  if (mousedown){
+    
         switch (paintSize){
             case 0:
             if (x >1 && x< WIDTH -1  && y > 1 && y <HEIGHT - 1){
               set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
+              if(selectedMaterial == SAND){
+                Sand = true;
+              }else if (selectedMaterial == WATER){
+                Water = true;
+              }else if (selectedMaterial == ACID){
+                Acid = true;
+              }
             }
             break;
             case 1:
             if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
                 set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
+                if(selectedMaterial == SAND){
+                Sand = true;
+              }else if (selectedMaterial == WATER){
+                Water = true;
+              }else if (selectedMaterial == ACID){
+                Acid = true;
+              }
             }
             break;
             case 2:
             if (x>3 && x<WIDTH - 3 && y>3 && y<HEIGHT - 3){
                 set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
+                if(selectedMaterial == SAND){
+                Sand = true;
+              }else if (selectedMaterial == WATER){
+                Water = true;
+              }else if (selectedMaterial == ACID){
+                Acid = true;
+              }
             }
             default:
             break;
         }
         
-    } else if (selectedMaterial == WATER){
-        switch(paintSize){
-            case 0:
-            if (x >0 && x< WIDTH -1 && y > 1 && y <HEIGHT- 1){
-              set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            break;
-            case 1:
-            if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            break;
-            case 2:
-            if (x>3 && x<WIDTH - 3 && y>3 && y<HEIGHT - 3){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            default:
-            break;
-        }
-    }else if (selectedMaterial == WOOD){
-        switch(paintSize){
-            case 0:
-            if (x >0 && x< WIDTH -1 && y > 1 && y <HEIGHT- 1){
-              set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            break;
-            case 1:
-            if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            break;
-            case 2:
-            if (x>3 && x<WIDTH - 3 && y>3 && y<HEIGHT - 3){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            default:
-            break;
-            
-        }
-    }else if (selectedMaterial == EMPTY){
-        switch(paintSize){
-            case 0:
-            if (x >0 && x< WIDTH -1 && y > 1 && y <HEIGHT- 1){
-              set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            break;
-            case 1:
-            if (x>2 && x<WIDTH - 2 && y>2 && y<HEIGHT - 2){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            break;
-            case 2:
-            if (x>3 && x<WIDTH - 3 && y>3 && y<HEIGHT - 3){
-                set_elements(paintSize, selectedMaterial, x, y, sandColors, mousePos);
-            }
-            default:
-            break;
-            
-        }
-    }
+    
    }
-   
-   water_physics(frame);
+   if (Water){
+   liquid_physics(frame, WATER);
+   }
+   if (Acid){
+    liquid_physics(frame, ACID);
+    Corrosion();
+   }
+   if (Sand){
    sand_physics();
-   
+   }
    
    
 }
@@ -732,4 +752,4 @@ int main(){
     UnloadImage(img);
     CloseWindow();
     return 0;
-}
+};
